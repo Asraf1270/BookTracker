@@ -10,8 +10,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -22,11 +25,16 @@ fun ProgressRing(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
     strokeWidth: Dp = 6.dp,
-    showLabel: Boolean = true
+    showLabel: Boolean = true,
+    labelColor: Color = MaterialTheme.colorScheme.onSurface,
+    brush: Brush = Brush.sweepGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.tertiary
+        )
+    )
 ) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val progressColor = MaterialTheme.colorScheme.primary
-    val textColor = MaterialTheme.colorScheme.onSurface
 
     Box(
         modifier = modifier.size(size),
@@ -49,9 +57,9 @@ fun ProgressRing(
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
 
-            // Progress
+            // Progress — gradient sweep starting at 12 o'clock
             drawArc(
-                color = progressColor,
+                brush = brush,
                 startAngle = -90f,
                 sweepAngle = 360f * progress.coerceIn(0f, 1f),
                 useCenter = false,
@@ -64,9 +72,10 @@ fun ProgressRing(
         if (showLabel) {
             Text(
                 text = "${(progress * 100).toInt()}%",
+                fontFamily = FontFamily.Serif,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
+                fontWeight = FontWeight.Bold,
+                color = labelColor
             )
         }
     }

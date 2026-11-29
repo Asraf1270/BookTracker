@@ -1,6 +1,7 @@
 package com.openshelf.booktracker.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -28,9 +29,14 @@ fun RatingStars(
     rating: Float,
     modifier: Modifier = Modifier,
     starSize: Dp = 16.dp,
-    filledColor: Color = MaterialTheme.colorScheme.tertiary,
+    filledColor: Color = Color.Unspecified,
     emptyColor: Color = MaterialTheme.colorScheme.outlineVariant
 ) {
+    val activeColor = if (filledColor == Color.Unspecified) {
+        if (isSystemInDarkTheme()) com.openshelf.booktracker.ui.theme.GoldDark
+        else com.openshelf.booktracker.ui.theme.GoldLight
+    } else filledColor
+
     // Snap to nearest half-star
     val snapped = (rating * 2f).toInt().coerceIn(0, 10) / 2f
 
@@ -43,7 +49,7 @@ fun RatingStars(
                 else -> StarState.EMPTY
             }
             Canvas(modifier = Modifier.size(starSize)) {
-                drawStar(state, filledColor, emptyColor)
+                drawStar(state, activeColor, emptyColor)
             }
         }
     }

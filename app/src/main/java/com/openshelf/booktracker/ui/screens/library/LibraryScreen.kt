@@ -1,6 +1,9 @@
 package com.openshelf.booktracker.ui.screens.library
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,26 +12,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +42,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,10 +57,8 @@ import com.openshelf.booktracker.data.local.entity.BookEntity
 import com.openshelf.booktracker.data.local.entity.ReadingStatus
 import com.openshelf.booktracker.ui.components.BookCard
 import com.openshelf.booktracker.ui.components.EmptyStateView
+import com.openshelf.booktracker.ui.components.PremiumSegmentedControl
 import com.openshelf.booktracker.util.ViewModelFactory
-import androidx.compose.material3.OutlinedButton
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     onBookClick: (Long) -> Unit,
@@ -71,16 +79,10 @@ fun LibraryScreen(
     var pendingDeleteBook by remember { mutableStateOf<BookEntity?>(null) }
 
     Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Library") }
-            )
-        },
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddSheet = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add book")
-            }
+            PremiumFab(onClick = { showAddSheet = true })
         }
     ) { innerPadding ->
         Column(
@@ -88,13 +90,18 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Search field
+            LibraryHeader(
+                bookCount = uiState.books.size,
+                searching = searchQuery.isNotBlank()
+            )
+            Spacer(Modifier.height(18.dp))
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = vm::setSearchQuery,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 20.dp),
                 placeholder = { Text("Search by title, author, genre…") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
@@ -104,30 +111,31 @@ fun LibraryScreen(
                         }
                     }
                 },
-                singleLine = true
+                singleLine = true,
+                shape = RoundedCornerShape(28.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                )
             )
+            Spacer(Modifier.height(14.dp))
 
-            Spacer(Modifier.height(8.dp))
-
-            // Status tabs
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 20.dp)
             ) {
-                ReadingStatus.values().forEach { status ->
-                    FilterChip(
-                        selected = selectedStatus == status,
-                        onClick = { vm.selectStatus(status) },
-                        label = { Text(status.shortLabel()) }
-                    )
-                }
+                PremiumSegmentedControl(
+                    options = ReadingStatus.values().toList(),
+                    selected = selectedStatus,
+                    label = { it.shortLabel() },
+                    onSelect = vm::selectStatus
+                )
             }
+            Spacer(Modifier.height(16.dp))
 
-            Spacer(Modifier.height(8.dp))
-
-            // List
             if (uiState.books.isEmpty() && !uiState.isLoading) {
                 EmptyStateView(
                     icon = Icons.Outlined.MenuBook,
@@ -136,9 +144,17 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 4.dp,
+                        bottom = 104.dp
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     items(uiState.books, key = { it.id }) { book ->
                         BookCard(
@@ -188,12 +204,12 @@ fun LibraryScreen(
     }
 
     pendingDeleteBook?.let { book ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { pendingDeleteBook = null },
             title = { Text("Delete book?") },
             text = { Text("Deletes \"${book.title}\" along with its sessions and notes.") },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                TextButton(onClick = {
                     vm.deleteBook(book)
                     pendingDeleteBook = null
                 }) {
@@ -201,10 +217,91 @@ fun LibraryScreen(
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingDeleteBook = null }) {
-                    Text("Cancel")
-                }
+                TextButton(onClick = { pendingDeleteBook = null }) { Text("Cancel") }
             }
+        )
+    }
+}
+
+@Composable
+private fun LibraryHeader(bookCount: Int, searching: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "My Library",
+                fontFamily = FontFamily.Serif,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (searching) {
+                    "Searching the shelves…"
+                } else {
+                    when {
+                        bookCount == 0 -> "An empty shelf, ready for stories"
+                        bookCount == 1 -> "1 book on this shelf"
+                        else -> "$bookCount books on this shelf"
+                    }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .shadow(10.dp, CircleShape)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.tertiary
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(25.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PremiumFab(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .shadow(14.dp, CircleShape)
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.tertiary
+                    )
+                )
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Add,
+            contentDescription = "Add book",
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(28.dp)
         )
     }
 }
@@ -215,7 +312,6 @@ private fun QuickProgressDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit
 ) {
-    // Working page value — starts at current, updated by quick buttons or text field
     var pageInput by remember { mutableStateOf(book.currentPage.toString()) }
     val currentValue = pageInput.toIntOrNull() ?: book.currentPage
 
@@ -230,8 +326,6 @@ private fun QuickProgressDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                // Quick-add buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -249,8 +343,6 @@ private fun QuickProgressDialog(
                         }
                     }
                 }
-
-                // Custom exact page
                 OutlinedTextField(
                     value = pageInput,
                     onValueChange = { pageInput = it.filter(Char::isDigit) },
@@ -259,8 +351,6 @@ private fun QuickProgressDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                // Live preview
                 val clamped = currentValue.coerceIn(0, book.totalPages)
                 val pct = if (book.totalPages > 0) (clamped * 100) / book.totalPages else 0
                 Text(
@@ -284,7 +374,6 @@ private fun QuickProgressDialog(
         }
     )
 }
-
 private fun ReadingStatus.shortLabel(): String = when (this) {
     ReadingStatus.WANT_TO_READ -> "Want"
     ReadingStatus.CURRENTLY_READING -> "Reading"
