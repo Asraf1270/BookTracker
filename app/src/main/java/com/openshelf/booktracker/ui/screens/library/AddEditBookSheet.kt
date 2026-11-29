@@ -53,15 +53,12 @@ import androidx.compose.ui.unit.dp
 import com.openshelf.booktracker.data.local.entity.BookEntity
 import com.openshelf.booktracker.data.local.entity.ReadingStatus
 import com.openshelf.booktracker.ui.components.BookCover
+import com.openshelf.booktracker.ui.theme.CoverPalette
 import com.openshelf.booktracker.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-
-private val CoverColors = listOf(
-    0xFF6750A4, 0xFF00897B, 0xFFD81B60, 0xFFF57C00, 0xFF1976D2, 0xFF5D4037
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +75,7 @@ fun AddEditBookSheet(
     var author by remember { mutableStateOf(existingBook?.author ?: "") }
     var totalPages by remember { mutableStateOf(existingBook?.totalPages?.toString() ?: "") }
     var genre by remember { mutableStateOf(existingBook?.genre ?: "") }
-    var coverColor by remember { mutableStateOf(existingBook?.coverColor ?: CoverColors.first()) }
+    var coverColor by remember { mutableStateOf(existingBook?.coverColor ?: CoverPalette.first()) }
     var coverImagePath by remember { mutableStateOf(existingBook?.coverImageUri) }
     var rating by remember { mutableFloatStateOf(existingBook?.rating ?: 0f) }
     var status by remember { mutableStateOf(existingBook?.status ?: ReadingStatus.WANT_TO_READ) }
@@ -200,7 +197,7 @@ fun AddEditBookSheet(
             // ---- Color swatches ----
             Text("Fallback cover color", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CoverColors.forEach { argb ->
+                CoverPalette.forEach { argb ->
                     val selected = argb == coverColor
                     Box(
                         modifier = Modifier

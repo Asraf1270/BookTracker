@@ -174,8 +174,9 @@ fun LibraryScreen(
             }
         }
     }
-import com.openshelf.booktracker.util.ViewModelFactory
-if (showAddSheet) {
+    }
+
+    if (showAddSheet) {
         AddEditBookSheet(
             existingBook = null,
             onDismiss = { showAddSheet = false },
@@ -220,6 +221,8 @@ if (showAddSheet) {
             }
         )
     }
+}
+
 @Composable
 private fun LibraryHeader(bookCount: Int, searching: Boolean) {
     Row(
@@ -387,5 +390,4 @@ private fun emptyMessage(status: ReadingStatus): String = when (status) {
     ReadingStatus.WANT_TO_READ -> "Tap + to add a book you'd like to read."
     ReadingStatus.CURRENTLY_READING -> "Pick a book and start reading."
     ReadingStatus.COMPLETED -> "Finish a book to see it here."
-}
 }

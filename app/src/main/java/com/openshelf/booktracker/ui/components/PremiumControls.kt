@@ -72,7 +72,7 @@ fun <T> PremiumSegmentedControl(
                     label = "segText"
                 )
                 val elevation by animateDpAsState(
-                    targetValue = if (isSelected) 6.dp else 0.dp,
+                    targetValue = if (isSelected) 5.dp else 0.dp,
                     animationSpec = tween(220),
                     label = "segElev"
                 )
@@ -95,6 +95,20 @@ fun <T> PremiumSegmentedControl(
                                 contentDescription = null,
                                 tint = textColor,
                                 modifier = Modifier.height(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = label(option),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = textColor
+                        )
+                    }
+                }
+            }
+        }
+    }
 /**
  * A soft, elevated card with a hairline border — the app's signature surface.
  */
@@ -225,18 +239,4 @@ fun InlinePill(
         }
     }
 }
-                            )
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Text(
-                            text = label(option),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = textColor
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
