@@ -1,22 +1,17 @@
 package com.openshelf.booktracker
 
 import android.app.Application
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import com.openshelf.booktracker.data.local.entity.BookEntity
 import com.openshelf.booktracker.data.local.entity.ReadingStatus
 import com.openshelf.booktracker.di.AppContainer
 import com.openshelf.booktracker.notifications.NotificationHelper
-import com.openshelf.booktracker.notifications.ReminderWorker
+import com.openshelf.booktracker.notifications.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 class BookTrackerApp : Application() {
 
@@ -57,35 +52,17 @@ class BookTrackerApp : Application() {
     }
 
     /**
-     * Enqueues a one-time work item that fires at the next occurrence of
-     * [hour]:[minute] local time. The worker re-schedules itself after running.
+     * Arms a daily reminder that fires at the next occurrence of
+     * [hour]:[minute] local time. Uses AlarmManager (exact where permitted) so the
+     * notification arrives at the requested time; the receiver re-arms it daily and
+     * on boot.
      */
     fun scheduleReminder(hour: Int, minute: Int) {
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        if (calendar.timeInMillis <= System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1)
-        }
-        val delayMs = calendar.timeInMillis - System.currentTimeMillis()
-
-        val request = OneTimeWorkRequestBuilder<ReminderWorker>()
-            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
-            .addTag(ReminderWorker.WORK_NAME)
-            .build()
-
-        WorkManager.getInstance(this).enqueueUniqueWork(
-            ReminderWorker.WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            request
-        )
+        ReminderScheduler.schedule(this, hour, minute)
     }
 
     fun cancelReminder() {
-        WorkManager.getInstance(this).cancelUniqueWork(ReminderWorker.WORK_NAME)
+        ReminderScheduler.cancel(this)
     }
 
     fun refreshWidget() {
