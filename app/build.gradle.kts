@@ -14,8 +14,8 @@ android {
         applicationId = "com.openshelf.booktracker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.3.1"
+        versionCode = 4
+        versionName = "1.4.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -69,6 +69,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -117,4 +118,11 @@ dependencies {
 
     // Full icon set (R8 strips unused in release)
     implementation("androidx.compose.material:material-icons-extended")
+
+    // Daily reading reminder
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    // Jetpack Glance — home-screen widget
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.glance:glance-material3:1.1.1")
 }
