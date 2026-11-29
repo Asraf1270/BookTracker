@@ -68,6 +68,7 @@ import com.openshelf.booktracker.ui.components.ProgressRing
 import com.openshelf.booktracker.ui.components.SectionHeader
 import com.openshelf.booktracker.ui.components.SoftCard
 import com.openshelf.booktracker.ui.components.StreakHeatmap
+import com.openshelf.booktracker.util.ViewModelFactory
 @Composable
 fun StatsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -338,6 +339,13 @@ private fun OverviewTab(uiState: StatsUiState) {
                             color = androidx.compose.ui.graphics.Color(b.coverColor),
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun StreakHero(streakDays: Int) {
     Box(
@@ -427,12 +435,7 @@ private fun StatTile(
         )
     }
 }
-                    }
-                }
-            }
-        }
-    }
-}
+
 @Composable
 private fun DailyGoalsCard(
     todayPages: Int,

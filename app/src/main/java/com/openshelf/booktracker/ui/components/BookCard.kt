@@ -152,7 +152,9 @@ fun BookCard(
                         )
                     }
                 }
-Spacer(Modifier.height(10.dp))
+            }
+
+            Spacer(Modifier.height(10.dp))
 
             // ---- Metadata ----
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,4 +231,3 @@ private fun statusTint(status: ReadingStatus): Color = when (status) {
     ReadingStatus.WANT_TO_READ ->
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
 }
-            }

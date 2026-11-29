@@ -58,6 +58,7 @@ import com.openshelf.booktracker.data.local.entity.ReadingStatus
 import com.openshelf.booktracker.ui.components.BookCard
 import com.openshelf.booktracker.ui.components.EmptyStateView
 import com.openshelf.booktracker.ui.components.PremiumSegmentedControl
+import com.openshelf.booktracker.util.ViewModelFactory
 @Composable
 fun LibraryScreen(
     onBookClick: (Long) -> Unit,
@@ -173,7 +174,6 @@ fun LibraryScreen(
                 }
             }
         }
-    }
     }
 
     if (showAddSheet) {

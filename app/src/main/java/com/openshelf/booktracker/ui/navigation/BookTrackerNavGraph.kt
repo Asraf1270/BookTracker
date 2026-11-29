@@ -102,6 +102,8 @@ fun BookTrackerNavGraph(
             }
         }
     }
+}
+
 /**
  * A floating, pill-shaped navigation bar — the app's signature footer.
  */
@@ -195,5 +197,4 @@ private fun PlaceholderScreen(title: String) {
             style = MaterialTheme.typography.headlineMedium
         )
     }
-}
 }

@@ -109,6 +109,8 @@ fun <T> PremiumSegmentedControl(
             }
         }
     }
+}
+
 /**
  * A soft, elevated card with a hairline border — the app's signature surface.
  */
@@ -238,5 +240,4 @@ fun InlinePill(
             )
         }
     }
-}
 }
