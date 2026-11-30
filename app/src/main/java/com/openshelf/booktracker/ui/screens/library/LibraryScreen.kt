@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,10 +38,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +83,44 @@ fun LibraryScreen(
     var quickProgressBook by remember { mutableStateOf<BookEntity?>(null) }
     var pendingDeleteBook by remember { mutableStateOf<BookEntity?>(null) }
 
+    val statuses = remember { ReadingStatus.entries }
+    val pagerState = rememberPagerState(
+        initialPage = statuses.indexOf(selectedStatus).coerceAtLeast(0),
+        pageCount = { statuses.size }
+    )
+    var programmaticTargetPage by remember { mutableStateOf<Int?>(null) }
+
+    // Sync tab selection -> pager animation
+    LaunchedEffect(selectedStatus) {
+        val targetIndex = statuses.indexOf(selectedStatus)
+        if (targetIndex >= 0 && pagerState.currentPage != targetIndex) {
+            programmaticTargetPage = targetIndex
+            try {
+                pagerState.animateScrollToPage(targetIndex)
+            } finally {
+                if (programmaticTargetPage == targetIndex) {
+                    programmaticTargetPage = null
+                }
+            }
+        }
+    }
+
+    // Sync user swipe -> selected status
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage to pagerState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { (page, isScrolling) ->
+                if (programmaticTargetPage == null) {
+                    vm.selectStatus(statuses[page])
+                } else if (!isScrolling) {
+                    programmaticTargetPage = null
+                    vm.selectStatus(statuses[page])
+                }
+            }
+    }
+
+    val activeBooks = uiState.booksFor(selectedStatus)
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -91,7 +134,7 @@ fun LibraryScreen(
                 .padding(innerPadding)
         ) {
             LibraryHeader(
-                bookCount = uiState.books.size,
+                bookCount = activeBooks.size,
                 searching = searchQuery.isNotBlank()
             )
             Spacer(Modifier.height(18.dp))
@@ -128,7 +171,7 @@ fun LibraryScreen(
                     .padding(horizontal = 20.dp)
             ) {
                 PremiumSegmentedControl(
-                    options = ReadingStatus.values().toList(),
+                    options = statuses,
                     selected = selectedStatus,
                     label = { it.shortLabel() },
                     onSelect = vm::selectStatus
@@ -136,40 +179,48 @@ fun LibraryScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            if (uiState.books.isEmpty() && !uiState.isLoading) {
-                EmptyStateView(
-                    icon = Icons.Outlined.MenuBook,
-                    title = emptyTitle(selectedStatus),
-                    message = emptyMessage(selectedStatus),
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = 4.dp,
-                        bottom = 104.dp
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(uiState.books, key = { it.id }) { book ->
-                        BookCard(
-                            book = book,
-                            onClick = {
-                                editingBook = null
-                                onBookClick(book.id)
-                            },
-                            onQuickAddPages = { quickProgressBook = book },
-                            onEdit = { editingBook = book },
-                            onMarkCompleted = {
-                                vm.updateStatus(book.id, ReadingStatus.COMPLETED)
-                            },
-                            onDelete = { pendingDeleteBook = book }
-                        )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                val pageStatus = statuses[page]
+                val pageBooks = uiState.booksFor(pageStatus)
+
+                if (pageBooks.isEmpty() && !uiState.isLoading) {
+                    EmptyStateView(
+                        icon = Icons.Outlined.MenuBook,
+                        title = emptyTitle(pageStatus),
+                        message = emptyMessage(pageStatus),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 4.dp,
+                            bottom = 104.dp
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(pageBooks, key = { it.id }) { book ->
+                            BookCard(
+                                book = book,
+                                onClick = {
+                                    editingBook = null
+                                    onBookClick(book.id)
+                                },
+                                onQuickAddPages = { quickProgressBook = book },
+                                onEdit = { editingBook = book },
+                                onMarkCompleted = {
+                                    vm.updateStatus(book.id, ReadingStatus.COMPLETED)
+                                },
+                                onDelete = { pendingDeleteBook = book }
+                            )
+                        }
                     }
                 }
             }

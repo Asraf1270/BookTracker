@@ -2,12 +2,10 @@ package com.openshelf.booktracker.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -70,64 +68,43 @@ fun StreakHeatmap(
     val scrollState = rememberScrollState()
 
     Column(modifier = modifier) {
-        Row {
-            // Sticky day-of-week labels on the left
-            Column(
+        // Scrollable grid
+        Column(modifier = Modifier.horizontalScroll(scrollState)) {
+            // Grid canvas — fixed pixel width = totalWeeks * (cell + gap)
+            Canvas(
                 modifier = Modifier
-                    .width(28.dp)
-                    .padding(top = 20.dp),      // align with first row of cells
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                    .width((totalWeeks * 12).dp)   // 12dp per cell column
+                    .height(84.dp)
             ) {
-                val labels = listOf("S", "M", "T", "W", "T", "F", "S")
-                labels.forEach { label ->
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = labelColor,
-                        modifier = Modifier.height(10.dp)
-                    )
-                }
-            }
+                val cell = 10.dp.toPx()
+                val gap  = 2.dp.toPx()
 
-            // Scrollable grid
-            Column(modifier = Modifier.horizontalScroll(scrollState)) {
+                for (w in 0 until totalWeeks) {
+                    for (d in 0 until 7) {
+                        val index = w * 7 + d
+                        if (index >= totalDays) continue
+                        val date = startOfWindow.plusDays(index.toLong())
+                        if (date.isAfter(today)) continue
 
-                // Grid canvas — fixed pixel width = totalWeeks * (cell + gap)
-                Canvas(
-                    modifier = Modifier
-                        .width((totalWeeks * 12).dp)   // 12dp per cell column
-                        .height(84.dp)
-                ) {
-                    val cell = 10.dp.toPx()
-                    val gap  = 2.dp.toPx()
+                        val pages = byDay[date.toString()]?.pages ?: 0
+                        val color = levelColors[bucket(pages)]
+                        val topLeft = Offset(w * (cell + gap), d * (cell + gap))
 
-                    for (w in 0 until totalWeeks) {
-                        for (d in 0 until 7) {
-                            val index = w * 7 + d
-                            if (index >= totalDays) continue
-                            val date = startOfWindow.plusDays(index.toLong())
-                            if (date.isAfter(today)) continue
+                        drawRoundRect(
+                            color = color,
+                            topLeft = topLeft,
+                            size = Size(cell, cell),
+                            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                        )
 
-                            val pages = byDay[date.toString()]?.pages ?: 0
-                            val color = levelColors[bucket(pages)]
-                            val topLeft = Offset(w * (cell + gap), d * (cell + gap))
-
+                        if (date == today) {
                             drawRoundRect(
-                                color = color,
+                                color = todayBorder,
                                 topLeft = topLeft,
                                 size = Size(cell, cell),
-                                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                                style = Stroke(width = 1.5.dp.toPx())
                             )
-
-                            if (date == today) {
-                                drawRoundRect(
-                                    color = todayBorder,
-                                    topLeft = topLeft,
-                                    size = Size(cell, cell),
-                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-                                    style = Stroke(width = 1.5.dp.toPx())
-                                )
-                            }
                         }
                     }
                 }
