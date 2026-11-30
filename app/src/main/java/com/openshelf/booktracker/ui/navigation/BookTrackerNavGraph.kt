@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +43,16 @@ import com.openshelf.booktracker.ui.screens.stats.StatsScreen
 @Composable
 fun BookTrackerNavGraph(
     startOnStats: Boolean = false,
+    startBookId: Long? = null,
     navController: NavHostController = rememberNavController()
 ) {
+    LaunchedEffect(startBookId) {
+        if (startBookId != null && startBookId > 0L) {
+            navController.navigate(Screen.BookDetail.createRoute(startBookId)) {
+                launchSingleTop = true
+            }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
