@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.openshelf.booktracker.data.local.dao.SessionDao
@@ -41,19 +42,21 @@ fun StreakHeatmap(
     val totalDays = ChronoUnit.DAYS.between(startOfWindow, today).toInt() + 1
     val totalWeeks = (totalDays + 6) / 7
 
-    // Theme colors captured OUTSIDE Canvas blocks
-    val emptyColor = MaterialTheme.colorScheme.surfaceVariant
-    val baseColor  = MaterialTheme.colorScheme.primary
-    val todayBorder = MaterialTheme.colorScheme.primary
+    // GitHub-style green palette captured OUTSIDE Canvas blocks
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+    val emptyColor = if (isDark) Color(0xFF161B22) else Color(0xFFEBEDF0)
+    val baseColor  = if (isDark) Color(0xFF39D353) else Color(0xFF216E39)
+    val todayBorder = baseColor
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     // 5-step intensity buckets — matches GitHub model
     val levelColors = listOf(
-        emptyColor,                                        // 0 pages
-        lerp(baseColor, emptyColor, 0.75f),                // 1–9
-        lerp(baseColor, emptyColor, 0.50f),                // 10–29
-        lerp(baseColor, emptyColor, 0.25f),                // 30–59
-        baseColor                                          // 60+
+        emptyColor,                                   // 0 pages
+        if (isDark) Color(0xFF0E4429) else Color(0xFF9BE9A8),  // 1–9
+        if (isDark) Color(0xFF006D32) else Color(0xFF40C463),  // 10–29
+        if (isDark) Color(0xFF26A641) else Color(0xFF30A14E),  // 30–59
+        baseColor                                     // 60+
     )
 
     fun bucket(pages: Int): Int = when {
@@ -75,7 +78,7 @@ fun StreakHeatmap(
                     .padding(top = 20.dp),      // align with first row of cells
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                val labels = listOf("Sun", "", "Tue", "", "Thu", "", "Sat")
+                val labels = listOf("S", "M", "T", "W", "T", "F", "S")
                 labels.forEach { label ->
                     Text(
                         text = label,
@@ -88,26 +91,6 @@ fun StreakHeatmap(
 
             // Scrollable grid
             Column(modifier = Modifier.horizontalScroll(scrollState)) {
-
-                // Month labels
-                Row(modifier = Modifier.padding(bottom = 4.dp)) {
-                    var lastMonth = -1
-                    for (w in 0 until totalWeeks) {
-                        val weekStart = startOfWindow.plusDays((w * 7).toLong())
-                        val month = weekStart.monthValue
-                        if (month != lastMonth) {
-                            Text(
-                                text = weekStart.month.name.take(3),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = labelColor,
-                                modifier = Modifier.width(14.dp)
-                            )
-                            lastMonth = month
-                        } else {
-                            Spacer(Modifier.width(14.dp))
-                        }
-                    }
-                }
 
                 // Grid canvas — fixed pixel width = totalWeeks * (cell + gap)
                 Canvas(
@@ -169,14 +152,4 @@ fun StreakHeatmap(
             Text("More", style = MaterialTheme.typography.labelSmall, color = labelColor)
         }
     }
-}
-
-private fun lerp(from: Color, to: Color, fraction: Float): Color {
-    val f = fraction.coerceIn(0f, 1f)
-    return Color(
-        red   = from.red   + (to.red   - from.red)   * f,
-        green = from.green + (to.green - from.green) * f,
-        blue  = from.blue  + (to.blue  - from.blue)  * f,
-        alpha = from.alpha + (to.alpha - from.alpha) * f
-    )
 }
