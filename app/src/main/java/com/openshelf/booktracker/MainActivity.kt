@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_STATS = "open_stats"
+        const val EXTRA_BOOK_ID = "open_book_id"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,12 +29,16 @@ class MainActivity : ComponentActivity() {
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        // Widget tap → open Stats tab directly
+        // Widget tap → open Stats tab or specific book detail
         val openStats = intent?.getBooleanExtra(EXTRA_OPEN_STATS, false) == true
+        val openBookId = intent?.getLongExtra(EXTRA_BOOK_ID, -1L)?.takeIf { it > 0L }
 
         setContent {
             BookTrackerTheme {
-                BookTrackerNavGraph(startOnStats = openStats)
+                BookTrackerNavGraph(
+                    startOnStats = openStats,
+                    startBookId = openBookId
+                )
             }
         }
     }

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">BookTracker</string>
+    <string name="widget_description">Track your reading streak, today\'s pages, and current book at a glance.</string>
 </resources>
